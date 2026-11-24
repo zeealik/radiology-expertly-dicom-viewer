@@ -127,7 +127,7 @@ class StudyPrefetcherService extends PubSubService {
      * TODO: abort all prefetch requests when a new series is loaded on a viewport.
      * (need to add support for `AbortController` on Cornerstone)
      * */
-    maxNumPrefetchRequests: 10,
+    maxNumPrefetchRequests: 2,
     /* Display sets prefetching order (closest, downward and upward) */
     order: StudyPrefetchOrder.downward,
   };
@@ -476,7 +476,7 @@ class StudyPrefetcherService extends PubSubService {
       return;
     }
 
-    const pendingImageIds = new Set<string>(imageIds);
+    const pendingImageIds = new Set<string>();
     const loadedImageIds = new Set<string>();
 
     // Needs to check which image is already loaded to update the progress properly
@@ -527,10 +527,11 @@ class StudyPrefetcherService extends PubSubService {
 
     for (const displaySetInstanceUID of Array.from(displaySetsInstanceUIDs.values())) {
       const displaySetLoadingState = this._displaySetLoadingStates.get(displaySetInstanceUID);
-      const { pendingImageIds, loadedImageIds } = displaySetLoadingState;
+      const { pendingImageIds, loadedImageIds, failedImageIds } = displaySetLoadingState;
 
       pendingImageIds.delete(imageId);
       loadedImageIds.add(imageId);
+      failedImageIds.delete(imageId);
 
       this._updateDisplaySetLoadingProgress(displaySetLoadingState);
       this._triggerDisplaySetEvents(displaySetInstanceUID);
@@ -548,10 +549,11 @@ class StudyPrefetcherService extends PubSubService {
 
     for (const displaySetInstanceUID of Array.from(displaySetsInstanceUIDs.values())) {
       const displaySetLoadingState = this._displaySetLoadingStates.get(displaySetInstanceUID);
-      const { pendingImageIds, failedImageIds } = displaySetLoadingState;
+      const { pendingImageIds, failedImageIds, loadedImageIds } = displaySetLoadingState;
 
       pendingImageIds.delete(imageId);
       failedImageIds.add(imageId);
+      loadedImageIds.delete(imageId);
 
       this._updateDisplaySetLoadingProgress(displaySetLoadingState);
       this._triggerDisplaySetEvents(displaySetInstanceUID);

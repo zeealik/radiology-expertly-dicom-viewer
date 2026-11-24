@@ -197,7 +197,7 @@ export default async function init({
   imageLoadPoolManager.maxNumRequests = {
     [RequestTypes.Interaction]: appConfig?.maxNumRequests?.interaction || 10,
     [RequestTypes.Thumbnail]: appConfig?.maxNumRequests?.thumbnail || 5,
-    [RequestTypes.Prefetch]: appConfig?.maxNumRequests?.prefetch || 5,
+    [RequestTypes.Prefetch]: appConfig?.maxNumRequests?.prefetch || 2,
     [RequestTypes.Compute]: appConfig?.maxNumRequests?.compute || 10,
   };
 

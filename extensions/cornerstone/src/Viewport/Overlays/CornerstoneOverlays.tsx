@@ -63,10 +63,7 @@ function CornerstoneOverlays(props: withAppTypes) {
         element={element}
       />
 
-      <ViewportImageSliceLoadingIndicator
-        viewportData={viewportData}
-        element={element}
-      />
+      <ViewportImageSliceLoadingIndicator element={element} />
 
       <ViewportOrientationMarkers
         imageSliceData={imageSliceData}

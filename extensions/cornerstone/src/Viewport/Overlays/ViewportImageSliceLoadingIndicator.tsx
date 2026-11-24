@@ -1,85 +1,114 @@
 import React, { useEffect, useState, useRef } from 'react';
-import PropTypes from 'prop-types';
-import { Enums } from '@cornerstonejs/core';
+import { Enums, eventTarget, getEnabledElement, Types } from '@cornerstonejs/core';
 
-function ViewportImageSliceLoadingIndicator({ viewportData, element }) {
+function ViewportImageSliceLoadingIndicator({ element }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const loadIndicatorRef = useRef<ReturnType<typeof setTimeout>>();
+  const imageIdToBeLoaded = useRef<string>();
 
-  const loadIndicatorRef = useRef(null);
-  const imageIdToBeLoaded = useRef(null);
+  useEffect(() => {
+    if (!element) {
+      return;
+    }
 
-  const setLoadingState = evt => {
-    clearTimeout(loadIndicatorRef.current);
+    const startLoading = evt => {
+      clearTimeout(loadIndicatorRef.current);
+      imageIdToBeLoaded.current = evt.detail.imageId;
+      setError(false);
+      loadIndicatorRef.current = setTimeout(() => setLoading(true), 50);
+    };
+    const finishLoading = evt => {
+      if (evt.detail.imageId !== imageIdToBeLoaded.current) {
+        return;
+      }
+      clearTimeout(loadIndicatorRef.current);
+      setLoading(false);
+      setError(false);
+    };
+    const failLoading = evt => {
+      if (!imageIdToBeLoaded.current || evt.detail.imageId !== imageIdToBeLoaded.current) {
+        return;
+      }
+      clearTimeout(loadIndicatorRef.current);
+      setLoading(false);
+      setError(true);
+    };
 
-    loadIndicatorRef.current = setTimeout(() => {
-      setLoading(true);
-    }, 50);
-  };
+    // PRE_STACK_NEW_IMAGE includes the requested imageId for initial loads,
+    // scrolling and series changes. Errors are emitted on the global event bus.
+    element.addEventListener(Enums.Events.PRE_STACK_NEW_IMAGE, startLoading);
+    element.addEventListener(Enums.Events.STACK_NEW_IMAGE, finishLoading);
+    eventTarget.addEventListener(Enums.Events.IMAGE_LOAD_ERROR, failLoading);
 
-  const setFinishLoadingState = evt => {
-    clearTimeout(loadIndicatorRef.current);
+    return () => {
+      clearTimeout(loadIndicatorRef.current);
+      imageIdToBeLoaded.current = undefined;
+      element.removeEventListener(Enums.Events.PRE_STACK_NEW_IMAGE, startLoading);
+      element.removeEventListener(Enums.Events.STACK_NEW_IMAGE, finishLoading);
+      eventTarget.removeEventListener(Enums.Events.IMAGE_LOAD_ERROR, failLoading);
+    };
+  }, [element]);
 
-    setLoading(false);
-  };
-
-  const setErrorState = evt => {
-    clearTimeout(loadIndicatorRef.current);
-
-    if (imageIdToBeLoaded.current === evt.detail.imageId) {
-      setError(evt.detail.error);
-      imageIdToBeLoaded.current = null;
+  const retryImage = async () => {
+    const imageId = imageIdToBeLoaded.current;
+    const viewport = getEnabledElement(element)?.viewport as Types.IStackViewport;
+    if (typeof viewport?.setStack !== 'function') {
+      return;
+    }
+    const imageIds = viewport.getImageIds();
+    const imageIndex = imageIds.indexOf(imageId);
+    if (imageIndex < 0) {
+      return;
+    }
+    setError(false);
+    setLoading(true);
+    try {
+      // setImageIdIndex is a no-op for the failed current index; setStack retries it.
+      await viewport.setStack(imageIds, imageIndex);
+    } catch {
+      if (imageIdToBeLoaded.current === imageId) {
+        setLoading(false);
+        setError(true);
+      }
     }
   };
 
-  useEffect(() => {
-    element.addEventListener(Enums.Events.STACK_VIEWPORT_SCROLL, setLoadingState);
-    element.addEventListener(Enums.Events.IMAGE_LOAD_ERROR, setErrorState);
-    element.addEventListener(Enums.Events.STACK_NEW_IMAGE, setFinishLoadingState);
-
-    return () => {
-      element.removeEventListener(Enums.Events.STACK_VIEWPORT_SCROLL, setLoadingState);
-
-      element.removeEventListener(Enums.Events.STACK_NEW_IMAGE, setFinishLoadingState);
-
-      element.removeEventListener(Enums.Events.IMAGE_LOAD_ERROR, setErrorState);
-    };
-  }, [element, viewportData]);
-
   if (error) {
     return (
-      <>
-        <div className="absolute top-0 left-0 h-full w-full bg-black opacity-50">
-          <div className="transparent flex h-full w-full items-center justify-center">
-            <p className="text-highlight text-xl font-light">
-              <h4>Error Loading Image</h4>
-              <p>An error has occurred.</p>
-              <p>{error}</p>
-            </p>
-          </div>
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/70 p-4">
+        <div
+          role="alert"
+          className="text-center text-white"
+        >
+          <p className="text-base font-medium">Unable to load this image</p>
+          <p className="mt-2 text-sm">Check your connection, then retry.</p>
+          <button
+            type="button"
+            onClick={retryImage}
+            className="min-h-11 pointer-events-auto mt-4 rounded border border-white/60 px-4 py-2 text-sm hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            Retry image
+          </button>
         </div>
-      </>
+      </div>
     );
   }
 
   if (loading) {
     return (
-      // IMPORTANT: we need to use the pointer-events-none class to prevent the loading indicator from
-      // interacting with the mouse, since scrolling should propagate to the viewport underneath
-      <div className="pointer-events-none absolute top-0 left-0 h-full w-full bg-black opacity-50">
-        <div className="transparent flex h-full w-full items-center justify-center">
-          <p className="text-highlight text-xl font-light">Loading...</p>
-        </div>
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/50">
+        <p
+          role="status"
+          className="text-highlight text-xl font-light"
+        >
+          Loading image...
+        </p>
       </div>
     );
   }
 
   return null;
 }
-
-ViewportImageSliceLoadingIndicator.propTypes = {
-  error: PropTypes.object,
-  element: PropTypes.object,
-};
 
 export default ViewportImageSliceLoadingIndicator;

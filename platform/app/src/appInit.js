@@ -69,7 +69,7 @@ async function appInit(appConfigOrFunc, defaultExtensions, defaultModes) {
       ...appConfig.studyPrefetcher,
       enabled: true,
       displaySetsCount: appConfig.studyPrefetcher?.displaySetsCount ?? 1,
-      maxNumPrefetchRequests: appConfig.studyPrefetcher?.maxNumPrefetchRequests ?? 10,
+      maxNumPrefetchRequests: appConfig.studyPrefetcher?.maxNumPrefetchRequests ?? 2,
       order: appConfig.studyPrefetcher?.order ?? 'downward',
       preloadAllDisplaySets: true,
     };

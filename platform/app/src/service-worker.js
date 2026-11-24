@@ -81,11 +81,19 @@ async function deleteLegacyCaches() {
 }
 
 self.addEventListener('activate', event => {
+  let timer;
+  const maintenance = Promise.all([deleteLegacyCaches(), dicomPixelCache.maintain()]).catch(error =>
+    console.warn('DICOM cache maintenance', error)
+  );
+  // Activation must finish even when the browser's storage process is stuck;
+  // otherwise the worker never starts handling requests for the new viewer.
   event.waitUntil(
-    Promise.all([
-      deleteLegacyCaches(),
-      dicomPixelCache.maintain().catch(error => console.warn('DICOM cache maintenance', error)),
-    ])
+    Promise.race([
+      maintenance,
+      new Promise(resolve => {
+        timer = setTimeout(resolve, 1000);
+      }),
+    ]).finally(() => clearTimeout(timer))
   );
 });
 

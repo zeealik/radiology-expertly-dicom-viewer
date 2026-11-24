@@ -42,6 +42,7 @@
   var MAX_CONCURRENCY = 6;
   var CONTROLLER_WAIT_MS = 5000;
   var PROGRESS_INTERVAL_MS = 500;
+  var REQUEST_TIMEOUT_MS = 20000;
   // Instances with no image frames of their own, or whose pixels the viewer
   // fetches another way (SEG/RT are loaded whole, not frame by frame).
   var NON_IMAGE_MODALITIES = [
@@ -230,26 +231,54 @@
     return 'error';
   }
 
+  // The deadline covers headers AND body consumption. An abandoned metadata or
+  // frame request must not occupy a background worker forever.
+  async function fetchBody(url, headers, bodyType, signal) {
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    signal.addEventListener('abort', abort, { once: true });
+    if (signal.aborted) {
+      abort();
+    }
+    const timer = setTimeout(abort, REQUEST_TIMEOUT_MS);
+    try {
+      const response = await fetch(url, { headers, signal: controller.signal });
+      const body = response.ok ? await response[bodyType]() : null;
+      return { response, body };
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', abort);
+    }
+  }
+
   async function runJob(job) {
     var root = dicomWebRoot();
     var state = { id: job.id, loaded: 0, total: 0, failed: 0, stopped: null, cancelled: false };
+    state.controller = new AbortController();
     current = state;
     if (!root) {
       return Object.assign(state, { status: 'error' });
     }
 
     await controllerReady;
+    if (state.cancelled) {
+      return Object.assign(state, { status: 'error' });
+    }
     var authorization = 'Bearer ' + job.token;
 
     var metadata;
     try {
-      var response = await fetch(root + '/studies/' + job.studyInstanceUID + '/metadata', {
-        headers: { Accept: 'application/dicom+json', Authorization: authorization },
-      });
+      var metadataResult = await fetchBody(
+        root + '/studies/' + job.studyInstanceUID + '/metadata',
+        { Accept: 'application/dicom+json', Authorization: authorization },
+        'json',
+        state.controller.signal
+      );
+      var response = metadataResult.response;
       if (!response.ok) {
         return Object.assign(state, { status: statusFor(response.status) });
       }
-      metadata = await response.json();
+      metadata = metadataResult.body;
     } catch (error) {
       return Object.assign(state, { status: 'error' });
     }
@@ -276,9 +305,13 @@
 
     async function download(url) {
       try {
-        var frameResponse = await fetch(url, {
-          headers: { Accept: FRAME_ACCEPT, Authorization: authorization },
-        });
+        var frameResult = await fetchBody(
+          url,
+          { Accept: FRAME_ACCEPT, Authorization: authorization },
+          'arrayBuffer',
+          state.controller.signal
+        );
+        var frameResponse = frameResult.response;
         if (!frameResponse.ok) {
           state.failed++;
           if (frameResponse.status === 401 || frameResponse.status === 403) {
@@ -288,8 +321,7 @@
           }
           return;
         }
-        // Read the body to the end so the worker's copy completes and is stored.
-        await frameResponse.arrayBuffer();
+        // fetchBody consumed the bytes so the worker's copy can be stored.
         state.loaded++;
       } catch (error) {
         state.failed++;
@@ -388,6 +420,7 @@
       queue = [];
       if (current) {
         current.cancelled = true;
+        current.controller.abort();
         if (current.wake) {
           current.wake();
         }

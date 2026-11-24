@@ -25,7 +25,10 @@ const ACCEPT_KEY_PARAM = '__re_accept';
 const TOUCH_FLUSH_DELAY_MS = 2000;
 const BUDGET_SHARE_OF_QUOTA = 0.5;
 const EVICT_DOWN_TO = 0.85;
-const INFLIGHT_WAIT_MS = 10000;
+const CACHE_READ_TIMEOUT_MS = 250;
+const STORAGE_BACKOFF_MS = 30000;
+const CACHE_WRITE_TIMEOUT_MS = 2000;
+const INFLIGHT_LIFETIME_MS = 30000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const GB = 1024 * 1024 * 1024;
@@ -110,6 +113,8 @@ export function createDicomPixelCache({
   let dbPromise = null;
   let totalBytesPromise = null;
   let commitQueue = Promise.resolve();
+  let storageUnavailableUntil = 0;
+  let persistenceDisabled = false;
 
   function openDb() {
     if (!dbPromise) {
@@ -279,6 +284,9 @@ export function createDicomPixelCache({
   /** Room-making, the put and the bookkeeping run one at a time so totals stay true. */
   function commit(key, blob, response) {
     const run = async () => {
+      if (persistenceDisabled) {
+        return;
+      }
       const cache = await caches.open(cacheName);
       const budget = await getBudgetBytes();
       if (blob.size > budget) {
@@ -305,14 +313,30 @@ export function createDicomPixelCache({
       await record(key, blob.size);
     };
 
-    const result = commitQueue.then(run, run);
+    const boundedRun = async () => {
+      let timer;
+      try {
+        return await Promise.race([
+          run(),
+          new Promise((resolve, reject) => {
+            timer = setTimeout(
+              () => reject(new Error('DICOM cache write timed out')),
+              CACHE_WRITE_TIMEOUT_MS
+            );
+          }),
+        ]);
+      } catch (error) {
+        // Drain queued blobs without retaining an entire study behind a hung
+        // storage operation. A worker restart will try persistence again.
+        persistenceDisabled = true;
+        throw error;
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+    const result = commitQueue.then(boundedRun, boundedRun);
     commitQueue = result.catch(() => {});
     return result;
-  }
-
-  async function store(key, response) {
-    const blob = await response.blob();
-    await commit(key, blob, response);
   }
 
   async function matchFresh(cache, key) {
@@ -328,62 +352,92 @@ export function createDicomPixelCache({
     return cached;
   }
 
+  // CacheStorage can reject (private browsing/quota) or never settle (Safari
+  // storage process). Local persistence must never gate access to network pixels.
+  async function readCached(key) {
+    if (now() < storageUnavailableUntil) {
+      return undefined;
+    }
+    let timer;
+    try {
+      return await Promise.race([
+        caches.open(cacheName).then(cache => matchFresh(cache, key)),
+        new Promise((resolve, reject) => {
+          timer = setTimeout(
+            () => reject(new Error('DICOM cache read timed out')),
+            CACHE_READ_TIMEOUT_MS
+          );
+        }),
+      ]);
+    } catch {
+      storageUnavailableUntil = now() + STORAGE_BACKOFF_MS;
+      return undefined;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function respond(request, event) {
     const key = cacheKeyFor(request);
-    const cache = await caches.open(cacheName);
-
-    const cached = await matchFresh(cache, key).catch(() => undefined);
+    const cached = await readCached(key);
     if (cached) {
       touch(key, event);
       return cached;
     }
 
-    // The prefetcher and a viewport often ask for one frame at the same moment:
-    // wait for the download already in flight instead of starting a second one.
-    const pending = inflight.get(key);
+    // Share network bytes, not a promise for a disk write. A blocked IndexedDB
+    // transaction used to delay a visible frame behind background prefetching.
+    // Only requests with the same credentials may share an in-flight response.
+    const inflightKey = `${key}\n${request.headers.get('authorization') || ''}`;
+    const pending = inflight.get(inflightKey);
     if (pending) {
-      // Bounded: the first request settles only once its frame is stored, and a
-      // stalled Cache or IndexedDB write must never leave this frame (and the
-      // viewer's preload, which waits for every frame) hanging.
-      await Promise.race([pending, new Promise(resolve => setTimeout(resolve, INFLIGHT_WAIT_MS))]);
-      const shared = await matchFresh(cache, key).catch(() => undefined);
-      if (shared) {
-        touch(key, event);
-        return shared;
+      try {
+        return (await pending).clone();
+      } catch (error) {
+        if (request.signal.aborted) {
+          throw error;
+        }
+        // The original caller may have navigated away and aborted its download.
+        return fetch(request);
       }
-      return fetch(request);
     }
 
-    let settle;
-    inflight.set(
-      key,
-      new Promise(resolve => {
-        settle = resolve;
-      })
-    );
+    const downloading = fetch(request);
+    inflight.set(inflightKey, downloading);
+    let timer;
     const release = () => {
-      inflight.delete(key);
-      settle();
+      clearTimeout(timer);
+      if (inflight.get(inflightKey) === downloading) {
+        inflight.delete(inflightKey);
+      }
     };
+    timer = setTimeout(release, INFLIGHT_LIFETIME_MS);
 
     let response;
     try {
-      response = await fetch(request);
+      response = await downloading;
     } catch (error) {
       release();
       throw error;
     }
 
-    if (!isStorable(response)) {
+    if (!isStorable(response) || persistenceDisabled || now() < storageUnavailableUntil) {
       release();
       return response;
     }
 
-    const storing = store(key, response.clone())
+    const storing = response
+      .clone()
+      .blob()
+      .then(blob => {
+        release();
+        return commit(key, blob, response);
+      })
       .catch(error => console.warn('DICOM cache: could not store a frame', error))
       .finally(release);
     event?.waitUntil?.(storing);
-    return response;
+    // Keep the shared response unlocked while its body is being downloaded.
+    return response.clone();
   }
 
   /**
