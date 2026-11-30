@@ -10,11 +10,7 @@
 
   var swFileLocation = (window.PUBLIC_URL || '/') + 'sw.js';
 
-  // No reload on `controllerchange`. The worker only caches DICOM pixels and
-  // content-hashed bundles; it never serves a different app version, so a new
-  // worker can take over a running viewer safely. The old reload restarted every
-  // embedded viewer on first visit and after every deploy, mid-review, and threw
-  // away the frames it had just downloaded.
+  // Activate the new cache policy without interrupting an open study.
   window.addEventListener('load', function () {
     navigator.serviceWorker
       .register(swFileLocation)

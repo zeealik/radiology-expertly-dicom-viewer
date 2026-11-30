@@ -1,7 +1,3 @@
-// The viewer's service worker exists to make re-opening a study fast: the viewer is
-// embedded by iframe in the review and pilot-study apps, and every mount used to
-// re-download every frame.
-//
 // Workbox is bundled from node_modules (not importScripts from Google's CDN): that
 // host is unreachable from some networks, and when it fails the worker never
 // installs, which silently turned the whole DICOM cache off.
@@ -10,14 +6,7 @@ import { registerRoute } from 'workbox-routing';
 import { CacheFirst, StaleWhileRevalidate } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { CacheableResponsePlugin } from 'workbox-cacheable-response';
-import { createDicomPixelCache } from './serviceWorker/dicomPixelCache';
-
-const DICOM_PIXEL_CACHE = 'radiology-dicom-pixels-v2';
-const DICOM_PIXEL_DB = 'radiology-dicom-pixels';
-const DICOM_ORIGINS = [
-  'https://api-viewer.radiologyexpertly.com',
-  'https://api.radiologyexpertly.com',
-];
+import { fetchDicom, isDicomRequest } from './serviceWorker/dicomPixelCache';
 
 // Caches written by earlier versions of this worker. The precache alone held about
 // 160 MB of bundles, wasm and source maps the viewer never loads.
@@ -26,6 +15,7 @@ const DICOM_ORIGINS = [
 // (black page, no error) on every load after the first, so the route is gone and the
 // cache is dropped on activation. The browser's HTTP cache serves the bundles.
 const LEGACY_CACHE_NAMES = [
+  'radiology-dicom-pixels-v2',
   'radiology-dicom-responses-v1',
   'static-resources',
   'radiology-viewer-assets-v1',
@@ -41,15 +31,7 @@ void self.__WB_MANIFEST;
 self.skipWaiting();
 clientsClaim();
 
-const dicomPixelCache = createDicomPixelCache({
-  cacheName: DICOM_PIXEL_CACHE,
-  dbName: DICOM_PIXEL_DB,
-  origins: DICOM_ORIGINS,
-});
-
-registerRoute(dicomPixelCache.matches, ({ request, event }) =>
-  dicomPixelCache.respond(request, event)
-);
+registerRoute(isDicomRequest, fetchDicom);
 
 registerRoute(
   /^https:\/\/fonts\.googleapis\.com/,
@@ -82,7 +64,9 @@ async function deleteLegacyCaches() {
 
 self.addEventListener('activate', event => {
   let timer;
-  const maintenance = Promise.all([deleteLegacyCaches(), dicomPixelCache.maintain()]).catch(error =>
+  // The old IndexedDB held DICOM request URLs as its keys.
+  self.indexedDB?.deleteDatabase('radiology-dicom-pixels');
+  const maintenance = deleteLegacyCaches().catch(error =>
     console.warn('DICOM cache maintenance', error)
   );
   // Activation must finish even when the browser's storage process is stuck;

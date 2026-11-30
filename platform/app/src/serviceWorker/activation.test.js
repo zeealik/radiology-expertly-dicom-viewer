@@ -4,10 +4,6 @@ jest.mock('workbox-routing', () => ({ registerRoute: jest.fn() }));
 jest.mock('workbox-strategies', () => ({ CacheFirst: jest.fn(), StaleWhileRevalidate: jest.fn() }));
 jest.mock('workbox-expiration', () => ({ ExpirationPlugin: jest.fn() }));
 jest.mock('workbox-cacheable-response', () => ({ CacheableResponsePlugin: jest.fn() }));
-jest.mock('./dicomPixelCache', () => ({
-  createDicomPixelCache: () => ({ maintain: () => new Promise(() => {}) }),
-}));
-
 it('activates within one second even when browser storage never responds', async () => {
   jest.useFakeTimers();
   let activate;
