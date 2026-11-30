@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { Enums, VolumeViewport3D, utilities as csUtils } from '@cornerstonejs/core';
 import { ImageScrollbar } from '@ohif/ui-next';
+import useLoadedSliceRanges from './useLoadedSliceRanges';
 
 function CornerstoneImageScrollbar({
   viewportData,
@@ -15,6 +16,12 @@ function CornerstoneImageScrollbar({
   element: HTMLElement;
 }>) {
   const { cineService, cornerstoneViewportService } = servicesManager.services;
+
+  const imageIds =
+    viewportData?.viewportType === Enums.ViewportType.STACK
+      ? viewportData.data[0]?.imageIds
+      : undefined;
+  const loadedRanges = useLoadedSliceRanges(imageIds);
 
   const onImageScrollbarChange = (imageIndex, viewportId) => {
     const viewport = cornerstoneViewportService.getCornerstoneViewport(viewportId);
@@ -93,6 +100,7 @@ function CornerstoneImageScrollbar({
       onChange={evt => onImageScrollbarChange(evt, viewportId)}
       max={imageSliceData.numberOfSlices ? imageSliceData.numberOfSlices - 1 : 0}
       height={scrollbarHeight}
+      loadedRanges={loadedRanges}
       value={imageSliceData.imageIndex || 0}
     />
   );

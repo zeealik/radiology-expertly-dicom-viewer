@@ -58,16 +58,6 @@ const routerFutureFlags: BrowserRouterProps['future'] = {
 };
 
 const DICOM_PRELOAD_MESSAGE_TYPE = 'radiology-expertly:dicom-preload-progress';
-const DICOM_PRELOAD_INITIAL_PROGRESS = {
-  failedImages: 0,
-  loadedDisplaySets: 0,
-  loadedImages: 0,
-  progress: 0,
-  totalDisplaySets: 0,
-  totalImages: 0,
-  isComplete: false,
-};
-
 function shouldTrackDicomPreloadProgress() {
   const searchParams = new URLSearchParams(window.location.search);
   const preloadAllImages = searchParams.get('preloadAllImages');
@@ -78,19 +68,11 @@ function shouldTrackDicomPreloadProgress() {
 }
 
 function DicomPreloadProgressBridge({ servicesManager }) {
-  const [localProgress, setLocalProgress] = useState(DICOM_PRELOAD_INITIAL_PROGRESS);
-
   useEffect(() => {
-    const shouldTrackProgress = shouldTrackDicomPreloadProgress();
-    const shouldPostProgress = window.parent !== window && shouldTrackProgress;
-    const shouldShowLocalProgress = window.parent === window && shouldTrackProgress;
+    const shouldPostProgress = window.parent !== window && shouldTrackDicomPreloadProgress();
     const studyPrefetcherService = servicesManager.services.studyPrefetcherService;
 
-    if (
-      !shouldTrackProgress ||
-      !studyPrefetcherService?.getAggregateLoadingProgress ||
-      (!shouldPostProgress && !shouldShowLocalProgress)
-    ) {
+    if (!shouldPostProgress || !studyPrefetcherService?.getAggregateLoadingProgress) {
       return;
     }
 
@@ -105,19 +87,7 @@ function DicomPreloadProgressBridge({ servicesManager }) {
           ? { ...aggregateProgress, progress: 1, isComplete: true }
           : aggregateProgress;
 
-      if (shouldShowLocalProgress) {
-        setLocalProgress(progress);
-      }
-
-      if (shouldPostProgress) {
-        window.parent.postMessage(
-          {
-            type: DICOM_PRELOAD_MESSAGE_TYPE,
-            ...progress,
-          },
-          '*'
-        );
-      }
+      window.parent.postMessage({ type: DICOM_PRELOAD_MESSAGE_TYPE, ...progress }, '*');
     };
 
     publishProgress();
@@ -149,96 +119,7 @@ function DicomPreloadProgressBridge({ servicesManager }) {
     };
   }, [servicesManager]);
 
-  const shouldShowLocalProgress = window.parent === window && shouldTrackDicomPreloadProgress();
-  const preloadPercent = Math.round(Math.max(0, Math.min(localProgress.progress, 1)) * 100);
-
-  if (!shouldShowLocalProgress || localProgress.isComplete) {
-    return null;
-  }
-
-  return (
-    <div
-      style={{
-        position: 'fixed',
-        right: 16,
-        bottom: 16,
-        zIndex: 10000,
-        width: 260,
-        maxWidth: 'calc(100vw - 32px)',
-        border: '1px solid hsl(var(--border))',
-        borderRadius: 12,
-        background: 'hsl(var(--popover) / 0.96)',
-        boxShadow: '0 18px 45px rgba(0, 0, 0, 0.35)',
-        color: 'hsl(var(--popover-foreground))',
-        padding: 12,
-        pointerEvents: 'none',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          gap: 12,
-        }}
-      >
-        <div style={{ minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span
-              aria-hidden="true"
-              style={{
-                width: 14,
-                height: 14,
-                border: '2px solid hsl(var(--primary) / 0.25)',
-                borderTopColor: 'hsl(var(--primary))',
-                borderRadius: '999px',
-                display: 'inline-block',
-                animation: 'spin 1s linear infinite',
-              }}
-            />
-            <p style={{ margin: 0, fontSize: 12, fontWeight: 700 }}>Loading case images</p>
-          </div>
-          <p
-            style={{
-              margin: '4px 0 0',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-              color: 'hsl(var(--muted-foreground))',
-              fontSize: 11,
-            }}
-          >
-            {localProgress.totalImages > 0
-              ? `${localProgress.loadedImages}/${localProgress.totalImages} slices`
-              : 'Preparing image load...'}
-          </p>
-        </div>
-        <p style={{ margin: 0, flexShrink: 0, fontSize: 18, fontWeight: 700, lineHeight: 1 }}>
-          {preloadPercent}%
-        </p>
-      </div>
-      <div
-        style={{
-          height: 6,
-          marginTop: 8,
-          overflow: 'hidden',
-          borderRadius: 999,
-          background: 'hsl(var(--muted))',
-        }}
-      >
-        <div
-          style={{
-            height: '100%',
-            borderRadius: 999,
-            background: 'hsl(var(--primary))',
-            transform: `scaleX(${preloadPercent / 100})`,
-            transformOrigin: 'left center',
-            transition: 'transform 300ms ease',
-          }}
-        />
-      </div>
-    </div>
-  );
+  return null;
 }
 
 function App({
