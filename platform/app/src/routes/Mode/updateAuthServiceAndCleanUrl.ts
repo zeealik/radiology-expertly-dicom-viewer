@@ -1,6 +1,6 @@
 const DICOM_ACCESS_TOKEN_STORAGE_KEY = 'ohif.dicomAccessToken';
 
-function setAuthorizationToken(token: string, userAuthenticationService: any): void {
+export function setAuthorizationToken(token: string, userAuthenticationService: any): void {
   if (!token) {
     return;
   }

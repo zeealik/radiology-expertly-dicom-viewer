@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import { DicomMetadataStore, utils } from '@ohif/core';
 import { ImageViewerProvider, DragAndDropProvider } from '@ohif/ui-next';
+import { getPilotViewerToken } from '../../utils/pilotViewerLaunch';
 import { useSearchParams } from '../../hooks';
 import { useAppConfig } from '@state';
 import ViewportGrid from '@components/ViewportGrid';
@@ -17,6 +18,7 @@ import {
   markStudyRouteMounted,
 } from '../../utils/bootScreen';
 import {
+  setAuthorizationToken,
   restoreStoredDicomAccessToken,
   updateAuthServiceAndCleanUrl,
 } from './updateAuthServiceAndCleanUrl';
@@ -117,7 +119,9 @@ export default function ModeRoute({
     };
   }, [location, studyInstanceUIDs]);
 
-  if (token) {
+  if (getPilotViewerToken()) {
+    setAuthorizationToken(getPilotViewerToken(), userAuthenticationService);
+  } else if (token) {
     updateAuthServiceAndCleanUrl(token, location, userAuthenticationService);
   } else {
     restoreStoredDicomAccessToken(userAuthenticationService);

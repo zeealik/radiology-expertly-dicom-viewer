@@ -1,6 +1,8 @@
 /** @type {AppTypes.Config} */
 
 window.config = {
+  evaluationDicomWebRoot: ['localhost', '127.0.0.1'].includes(window.location.hostname)
+    ? 'http://localhost:8081/dicom-web' : 'https://api.radiologyexpertly.com/dicom-web',
   name: 'config/default.js',
   routerBasename: null,
   // whiteLabeling: {},

@@ -64,6 +64,10 @@ const getEvaluationDicomWebRoot = () => {
   }
 
   const searchParams = new URLSearchParams(window.location.search);
+  if (searchParams.has('launch')) {
+    if (!window.config?.evaluationDicomWebRoot) throw new Error('Pilot DICOM proxy is required');
+    return window.config.evaluationDicomWebRoot;
+  }
   const dicomAccessMode = searchParams.get('dicomAccess');
   if (!evaluationAccessModes.has(dicomAccessMode)) {
     return;

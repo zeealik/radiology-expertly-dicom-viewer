@@ -16,13 +16,15 @@ import React from 'react';
  * to the window for processing.
  */
 import { modes as defaultModes, extensions as defaultExtensions } from './pluginImports';
+import { authorizePilotViewer } from './utils/pilotViewerLaunch';
 import loadDynamicConfig from './loadDynamicConfig';
 import { BOOT_ERROR_COPY, failBoot } from './utils/bootScreen';
 export { history } from './utils/history';
 export { preserveQueryParameters, preserveQueryStrings } from './utils/preserveQueryParameters';
 
-loadDynamicConfig(window.config)
-  .then(config_json => {
+const pilotLaunch = new URLSearchParams(window.location.search).has('launch');
+(pilotLaunch ? Promise.resolve(null) : loadDynamicConfig(window.config))
+  .then(async config_json => {
     // Reset Dynamic config if defined
     if (config_json !== null) {
       window.config = config_json;
@@ -32,6 +34,7 @@ loadDynamicConfig(window.config)
      * Combine our appConfiguration with installed extensions and modes.
      * In the future appConfiguration may contain modes added at runtime.
      *  */
+    await authorizePilotViewer(window.config);
     const appProps = {
       config: window ? window.config : {},
       defaultExtensions,
@@ -44,5 +47,11 @@ loadDynamicConfig(window.config)
     root.render(React.createElement(App, appProps));
   })
   .catch(error => {
-    failBoot(BOOT_ERROR_COPY.appStart, error);
+    if (pilotLaunch && window.parent !== window) {
+      window.parent.postMessage({ type: 'pilot-viewer-denied' }, '*');
+    }
+    failBoot(pilotLaunch ? {
+      title: 'Viewer access required',
+      message: 'Reopen this study from your signed-in dashboard or User Admin.',
+    } : BOOT_ERROR_COPY.appStart, error);
   });
