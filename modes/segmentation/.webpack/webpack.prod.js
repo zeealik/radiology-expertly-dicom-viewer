@@ -9,7 +9,7 @@ const outputFolder = path.join(__dirname, `../dist/umd/${pkg.name}/`);
 const config = {
   mode: 'production',
   entry: rootDir + '/' + pkg.module,
-  devtool: 'source-map',
+  devtool: false,
   output: {
     path: outputFolder,
     filename: outputFile,

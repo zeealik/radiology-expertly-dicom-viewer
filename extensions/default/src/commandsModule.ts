@@ -781,6 +781,7 @@ const commandsModule = ({
      * @returns A store function, or null if no valid store exists
      */
     createStoreFunction: ({ dataSource, defaultFileName, defaultContentType }) => {
+      if (utils.viewerExportsRestricted() && ['download', 'copyToClipboard'].includes(dataSource)) return null;
       if (dataSource === 'download') {
         return async dicom => {
           const instances = Array.isArray(dicom) ? dicom : [dicom];

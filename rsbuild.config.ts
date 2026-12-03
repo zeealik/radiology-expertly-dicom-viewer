@@ -42,7 +42,7 @@ export default defineConfig({
       'process.env.COMMIT_HASH': JSON.stringify(COMMIT_HASH),
       'process.env.USE_LOCIZE': JSON.stringify(process.env.USE_LOCIZE || ''),
       'process.env.LOCIZE_PROJECTID': JSON.stringify(process.env.LOCIZE_PROJECTID || ''),
-      'process.env.LOCIZE_API_KEY': JSON.stringify(process.env.LOCIZE_API_KEY || ''),
+      'process.env.LOCIZE_API_KEY': JSON.stringify(process.env.NODE_ENV === 'development' ? process.env.LOCIZE_API_KEY || '' : ''),
       'process.env.REACT_APP_I18N_DEBUG': JSON.stringify(process.env.REACT_APP_I18N_DEBUG || ''),
     },
   },
@@ -97,6 +97,7 @@ export default defineConfig({
     },
   },
   output: {
+    sourceMap: process.env.NODE_ENV === 'development',
     copy: [
       // Copy plugin files (handled by writePluginImportsFile)
       ...(writePluginImportsFile(SRC_DIR, DIST_DIR) || []),
@@ -105,12 +106,13 @@ export default defineConfig({
         from: path.resolve(__dirname, 'node_modules/onnxruntime-web/dist'),
         to: `${DIST_DIR}/ort`,
         force: true,
+        globOptions: { ignore: ['**/*.map'] },
       },
       {
         from: PUBLIC_DIR,
         to: DIST_DIR,
         globOptions: {
-          ignore: ['**/config/**', '**/html-templates/**', '.DS_Store'],
+          ignore: ['**/config/**', '**/html-templates/**', '**/*.map', '.DS_Store'],
         },
       },
       // Copy Google config

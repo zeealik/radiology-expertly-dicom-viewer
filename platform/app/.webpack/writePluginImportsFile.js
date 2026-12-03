@@ -125,6 +125,7 @@ const createCopyPluginToDistForLink = (srcDir, distDir, plugins, folderName) => 
             from,
             to: `${distDir}${plugin.to || ''}`,
             toType: 'dir',
+            globOptions: { ignore: ['**/*.map'] },
           }
         : undefined;
     })
@@ -141,6 +142,7 @@ const createCopyPluginToDistForBuild = (SRC_DIR, DIST_DIR, plugins, folderName) 
             from,
             to: DIST_DIR,
             toType: 'dir',
+            globOptions: { ignore: ['**/*.map'] },
           }
         : undefined;
     })

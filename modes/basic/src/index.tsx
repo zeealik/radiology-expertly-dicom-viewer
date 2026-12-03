@@ -146,7 +146,9 @@ export function onModeEnter({
   // Init Default and SR ToolGroups
   initToolGroups(extensionManager, toolGroupService, commandsManager);
 
-  toolbarService.register(this.toolbarButtons);
+  toolbarService.register(utils.viewerExportsRestricted()
+    ? this.toolbarButtons.filter(button => button.id !== 'Capture')
+    : this.toolbarButtons);
 
   const searchParams = new URLSearchParams(window.location.search);
   const dicomAccess = searchParams.get('dicomAccess') || searchParams.get('dicomaccess');

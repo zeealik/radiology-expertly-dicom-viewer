@@ -1,3 +1,8 @@
+/** Protected Radiology Expertly viewers keep exports in the authorized parent app. */
+export function viewerExportsRestricted() {
+  return typeof document !== 'undefined' && document.documentElement.hasAttribute('data-protected-content');
+}
+
 /**
  * Converts a blob to a URL and downloads immediate
  */
@@ -21,6 +26,7 @@ export function downloadDicom(buffer: ArrayBuffer, options) {
  * Downloads a URL
  */
 export function downloadUrl(url, options?) {
+  if (viewerExportsRestricted()) return;
   const link = document.createElement('a');
   link.setAttribute('href', url);
   const filename = options?.filename || 'file.dcm';

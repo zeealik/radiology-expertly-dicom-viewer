@@ -103,12 +103,13 @@ module.exports = (env, argv) => {
             globOptions: {
               // Ignore our HtmlWebpackPlugin template file
               // Ignore our configuration files
-              ignore: ['**/config/**', '**/html-templates/**', '.DS_Store'],
+              ignore: ['**/config/**', '**/html-templates/**', '**/*.map', '.DS_Store'],
             },
           },
           {
             from: '../../../node_modules/onnxruntime-web/dist',
             to: `${DIST_DIR}/ort`,
+            globOptions: { ignore: ['**/*.map'] },
           },
           // Short term solution to make sure GCloud config is available in output
           // for our docker implementation

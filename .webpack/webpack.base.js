@@ -25,7 +25,6 @@ const ReactRefreshWebpackPlugin = require('@pmmmwh/react-refresh-webpack-plugin'
 // ~~ ENV VARS
 const NODE_ENV = process.env.NODE_ENV;
 const QUICK_BUILD = process.env.QUICK_BUILD;
-const GENERATE_SOURCEMAP = process.env.GENERATE_SOURCEMAP !== 'false';
 const BUILD_NUM = process.env.CIRCLE_BUILD_NUM || '0';
 const IS_COVERAGE = process.env.COVERAGE === 'true';
 const USE_REACT_REFRESH = process.env.REACT_REFRESH === 'true';
@@ -50,7 +49,7 @@ const defineValues = {
   /* i18n */
   'process.env.USE_LOCIZE': JSON.stringify(process.env.USE_LOCIZE || ''),
   'process.env.LOCIZE_PROJECTID': JSON.stringify(process.env.LOCIZE_PROJECTID || ''),
-  'process.env.LOCIZE_API_KEY': JSON.stringify(process.env.LOCIZE_API_KEY || ''),
+  'process.env.LOCIZE_API_KEY': JSON.stringify(process.env.NODE_ENV === 'development' ? process.env.LOCIZE_API_KEY || '' : ''),
   'process.env.REACT_APP_I18N_DEBUG': JSON.stringify(process.env.REACT_APP_I18N_DEBUG || ''),
   'process.env.TEST_ENV': JSON.stringify(process.env.TEST_ENV || ''),
 };
@@ -83,7 +82,7 @@ module.exports = (env, argv, { SRC_DIR, ENTRY }) => {
 
   const config = {
     mode: isProdBuild ? 'production' : 'development',
-    devtool: isProdBuild ? (GENERATE_SOURCEMAP ? 'source-map' : false) : 'cheap-module-source-map',
+    devtool: isProdBuild ? false : 'cheap-module-source-map',
     entry: ENTRY,
     optimization: {
       // splitChunks: {

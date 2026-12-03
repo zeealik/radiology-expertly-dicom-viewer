@@ -205,6 +205,16 @@ function commandsModule({
     };
   };
 
+  function blockProtectedExport() {
+    if (!utils.viewerExportsRestricted()) return false;
+    uiNotificationService.show({
+      title: i18n.t('Tools:Download Image'),
+      message: i18n.t('Tools:Image cannot be downloaded'),
+      type: 'info',
+    });
+    return true;
+  }
+
   const actions = {
     jumpToMeasurementViewport: ({ annotationUID, measurement }) => {
       cornerstoneTools.annotation.selection.setAnnotationSelected(annotationUID, true);
@@ -802,10 +812,12 @@ function commandsModule({
      * Download the CSV report for the measurements.
      */
     downloadCSVMeasurementsReport: ({ measurementFilter }) => {
+      if (blockProtectedExport()) return;
       utils.downloadCSVReport(measurementService.getMeasurements(measurementFilter));
     },
 
     downloadCSVSegmentationReport: ({ segmentationId }) => {
+      if (blockProtectedExport()) return;
       const segmentation = segmentationService.getSegmentation(segmentationId);
 
       const { representationData } = segmentation;
@@ -1107,6 +1119,7 @@ function commandsModule({
     },
     // capture viewport
     showDownloadViewportModal: () => {
+      if (blockProtectedExport()) return;
       const { activeViewportId } = viewportGridService.getState();
 
       if (!cornerstoneViewportService.getCornerstoneViewport(activeViewportId)) {
@@ -1702,6 +1715,7 @@ function commandsModule({
      * @param props.segmentationId - The ID of the segmentation to download
      */
     downloadSegmentationCommand: ({ segmentationId }) => {
+      if (blockProtectedExport()) return;
       const { segmentationService } = servicesManager.services;
       segmentationService.downloadSegmentation(segmentationId);
     },
@@ -1734,6 +1748,7 @@ function commandsModule({
      * @param props.segmentationId - The ID of the segmentation
      */
     downloadRTSSCommand: ({ segmentationId }) => {
+      if (blockProtectedExport()) return;
       const { segmentationService } = servicesManager.services;
       segmentationService.downloadRTSS(segmentationId);
     },

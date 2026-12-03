@@ -1,3 +1,5 @@
+const evaluationDicomWebRoot = 'https://api.radiologyexpertly.com/dicom-web';
+
 /** @type {AppTypes.Config} */
 window.config = {
   routerBasename: null,
@@ -9,7 +11,7 @@ window.config = {
   showWarningMessageForCrossOrigin: true,
   showCPUFallbackMessage: true,
   strictZSpacingForVolumeViewport: true,
-  evaluationDicomWebRoot: 'https://api.radiologyexpertly.com/dicom-web',
+  evaluationDicomWebRoot,
   defaultDataSourceName: 'radiologyExpertlyOrthanc',
   dataSources: [
     {
@@ -18,11 +20,11 @@ window.config = {
       configuration: {
         friendlyName: 'RadiologyExpertly Orthanc',
         name: 'RadiologyExpertly Orthanc',
-        wadoUriRoot: 'https://api-viewer.radiologyexpertly.com/orthanc/wado',
-        qidoRoot: 'https://api-viewer.radiologyexpertly.com/orthanc/dicom-web',
-        wadoRoot: 'https://api-viewer.radiologyexpertly.com/orthanc/dicom-web',
+        wadoUriRoot: evaluationDicomWebRoot,
+        qidoRoot: evaluationDicomWebRoot,
+        wadoRoot: evaluationDicomWebRoot,
         qidoSupportsIncludeField: true,
-        supportsReject: true,
+        supportsReject: false,
         dicomUploadEnabled: false,
         imageRendering: 'wadors',
         thumbnailRendering: 'wadors',

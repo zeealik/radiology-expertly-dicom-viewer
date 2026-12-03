@@ -82,7 +82,7 @@ export default function ModeRoute({
 
   const runTimeHangingProtocolId = lowerCaseSearchParams.get('hangingprotocolid');
   const runTimeStageId = lowerCaseSearchParams.get('stageid');
-  const token = lowerCaseSearchParams.get('token');
+  const token = new URLSearchParams(window.location.hash.slice(1)).get('token') || lowerCaseSearchParams.get('token');
   const dicomAccessMode = lowerCaseSearchParams.get('dicomaccess');
   const isEvaluationDicomAccess =
     dicomAccessMode === 'evaluation-admin' ||
@@ -123,7 +123,7 @@ export default function ModeRoute({
     setAuthorizationToken(getPilotViewerToken(), userAuthenticationService);
   } else if (token) {
     updateAuthServiceAndCleanUrl(token, location, userAuthenticationService);
-  } else {
+  } else if (isEvaluationDicomAccess) {
     restoreStoredDicomAccessToken(userAuthenticationService);
   }
 

@@ -1,0 +1,23 @@
+[data-protected-content] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+[data-protected-content] :is(input, textarea, [contenteditable]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* Opacity preserves keyboard focus, layout and an embedded viewer's session. */
+@media screen {
+  html[data-privacy-mask][data-protected-content] body,
+  html[data-privacy-mask] [data-protected-content],
+  html[data-privacy-mask][data-protected-content] :is(:fullscreen, dialog[open], [popover]) {
+    opacity: 0 !important;
+  }
+}
+@media print {
+  html[data-protected-content]:not(:has([data-printable-report])) body,
+  html:not([data-protected-content]) [data-protected-content] {
+    display: none !important;
+  }
+}

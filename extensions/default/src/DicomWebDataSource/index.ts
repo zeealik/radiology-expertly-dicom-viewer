@@ -73,11 +73,6 @@ const getEvaluationDicomWebRoot = () => {
     return;
   }
 
-  const explicitRoot = searchParams.get('dicomWebRoot');
-  if (explicitRoot) {
-    return explicitRoot;
-  }
-
   if (
     !window.config?.evaluationDicomWebRoot &&
     ['localhost', '127.0.0.1'].includes(window.location.hostname)
@@ -85,7 +80,8 @@ const getEvaluationDicomWebRoot = () => {
     return 'http://localhost:8081/dicom-web';
   }
 
-  return window.config?.evaluationDicomWebRoot;
+  if (!window.config?.evaluationDicomWebRoot) throw new Error('Evaluation DICOM proxy is required');
+  return window.config.evaluationDicomWebRoot;
 };
 
 export type DicomWebConfig = {

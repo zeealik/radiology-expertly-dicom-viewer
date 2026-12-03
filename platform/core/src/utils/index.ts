@@ -49,7 +49,7 @@ import areAllImageOrientationsEqual from './areAllImageOrientationsEqual';
 import { structuredCloneWithFunctions } from './structuredCloneWithFunctions';
 import { buildButtonCommands } from './buildButtonCommands';
 
-import { downloadBlob, downloadUrl, downloadCsv, downloadDicom } from './downloadBlob';
+import { downloadBlob, downloadUrl, downloadCsv, downloadDicom, viewerExportsRestricted } from './downloadBlob';
 
 // Commented out unused functionality.
 // Need to implement new mechanism for derived displaySets using the displaySetManager.
@@ -105,6 +105,7 @@ const utils = {
   areAllImageOrientationsEqual,
   downloadBlob,
   downloadUrl,
+  viewerExportsRestricted,
   downloadCsv,
   downloadDicom,
 };
@@ -147,6 +148,7 @@ export {
   buildButtonCommands,
   downloadBlob,
   downloadUrl,
+  viewerExportsRestricted,
   downloadCsv,
   downloadDicom,
 };
