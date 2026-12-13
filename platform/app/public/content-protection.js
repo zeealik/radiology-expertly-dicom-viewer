@@ -54,22 +54,12 @@
 
   let captureTimer;
   let captureMask = false;
-  // An embedded viewer can be visible and interactive before it first receives focus.
-  // The outer app masks the frame along with its own content when it loses focus.
+  // Content stays visible when the window loses focus; it is only hidden while
+  // the tab is hidden or right after a screenshot shortcut.
   function updateMask() {
-    const inactive = window === window.top && !document.hasFocus();
-    root.toggleAttribute('data-privacy-mask', document.hidden || inactive || captureMask);
+    root.toggleAttribute('data-privacy-mask', document.hidden || captureMask);
   }
-  function focusChanged() {
-    updateMask();
-    // Browsers can move focus to an iframe after firing the outer window's blur.
-    setTimeout(updateMask, 0);
-    if (window !== window.parent) window.parent.postMessage('radiology-viewer-focus-changed', '*');
-  }
-  for (const type of ['blur', 'focus', 'pageshow']) window.addEventListener(type, focusChanged);
-  window.addEventListener('message', event => {
-    if (event.data === 'radiology-viewer-focus-changed') updateMask();
-  });
+  window.addEventListener('pageshow', updateMask);
   document.addEventListener('visibilitychange', updateMask);
   window.addEventListener('pagehide', () => root.setAttribute('data-privacy-mask', ''));
 
