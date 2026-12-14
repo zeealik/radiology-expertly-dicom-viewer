@@ -15,6 +15,7 @@ import StudyReviewPanel, { StudyReviewHeatmapOverlay } from './StudyReviewPanel'
 import GazeCalibrationGate from './GazeCalibrationGate';
 import { GAZE_TRACKING_ENABLED } from './gazeTrackingConfig';
 import {
+  areFindingsHidden,
   getStudyInstanceUIDs,
   isAnnotationTool,
   isEvaluationAdminAccess,
@@ -122,9 +123,11 @@ function ViewerLayout({
   const isReadOnlyViewer = isReadOnlyViewerAccess(location.search);
   const isEvaluationViewer = isEvaluationAdmin || isEvaluationAttempt || isEvaluationResult;
   const shouldEmitEvaluationContext = isEvaluationViewer;
+  // Beta question launches show the images alone: no saved findings drawn on them or listed.
+  const hideFindings = areFindingsHidden(location.search);
   // Evaluation findings sit below the study browser. An attempt viewer draws its
   // own annotations but is not shown the saved findings.
-  const showEvaluationFindings = isEvaluationAdmin || isEvaluationResult;
+  const showEvaluationFindings = (isEvaluationAdmin || isEvaluationResult) && !hideFindings;
   const resultSeriesInstanceUIDs = useMemo(
     () =>
       [
@@ -458,7 +461,7 @@ function ViewerLayout({
   ]);
 
   useEffect(() => {
-    if (!(isEvaluationResult || isEvaluationAdmin) || !displaySetService) {
+    if (!(isEvaluationResult || isEvaluationAdmin) || hideFindings || !displaySetService) {
       return;
     }
 
@@ -622,6 +625,7 @@ function ViewerLayout({
   }, [
     commandsManager,
     displaySetService,
+    hideFindings,
     isEvaluationAdmin,
     isEvaluationResult,
     resultSeriesInstanceUIDs,

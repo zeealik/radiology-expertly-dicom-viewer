@@ -1,4 +1,10 @@
-import { isAnnotationTool, isEvaluationResultAccess, isReadOnlyViewerAccess } from './studyParams';
+import {
+  areFindingsHidden,
+  isAnnotationTool,
+  isEvaluationResultAccess,
+  isLogoHidden,
+  isReadOnlyViewerAccess,
+} from './studyParams';
 
 describe('isAnnotationTool', () => {
   it('matches the measurement tools registered in the evaluation tool group', () => {
@@ -51,5 +57,18 @@ describe('evaluation result access', () => {
     const search = '?StudyInstanceUIDs=1.2.3&dicomAccess=evaluation-result&readOnly=1';
     expect(isEvaluationResultAccess(search)).toBe(true);
     expect(isReadOnlyViewerAccess(search)).toBe(true);
+  });
+});
+
+describe('beta launch flags', () => {
+  it('hides findings and the logo only when asked', () => {
+    const plain = '?StudyInstanceUIDs=1.2.3&dicomAccess=evaluation-admin&readOnly=1';
+    expect(areFindingsHidden(plain)).toBe(false);
+    expect(isLogoHidden(plain)).toBe(false);
+
+    const beta = `${plain}&hideFindings=1&hideLogo=true`;
+    expect(areFindingsHidden(beta)).toBe(true);
+    expect(isLogoHidden(beta)).toBe(true);
+    expect(areFindingsHidden(`${plain}&hideFindings=0`)).toBe(false);
   });
 });

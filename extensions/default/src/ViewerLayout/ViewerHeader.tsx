@@ -7,6 +7,7 @@ import { useSystem } from '@ohif/core';
 import { Toolbar } from '../Toolbar/Toolbar';
 import { preserveQueryParameters } from '@ohif/app';
 import { Types } from '@ohif/core';
+import { isLogoHidden } from './studyParams';
 
 function ViewerHeader({ appConfig }: withAppTypes<{ appConfig: AppTypes.Config }>) {
   const { servicesManager, extensionManager } = useSystem();
@@ -85,6 +86,7 @@ function ViewerHeader({ appConfig }: withAppTypes<{ appConfig: AppTypes.Config }
       isReturnEnabled={!!appConfig.showStudyList}
       onClickReturnButton={onClickReturnButton}
       WhiteLabeling={appConfig.whiteLabeling}
+      hideLogo={isLogoHidden(location.search)}
       Secondary={<Toolbar buttonSection="secondary" />}
     >
       <div className="relative flex justify-center gap-[4px]">

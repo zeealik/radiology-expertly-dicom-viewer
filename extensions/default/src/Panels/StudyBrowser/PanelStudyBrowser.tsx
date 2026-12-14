@@ -9,6 +9,7 @@ import MoreDropdownMenu from '../../Components/MoreDropdownMenu';
 import { CallbackCustomization } from 'platform/core/src/types';
 import { type TabsProps } from '@ohif/core/src/utils/createStudyBrowserTabs';
 import { callInputDialog } from '../../utils/callInputDialog';
+import { areFindingsHidden, FINDINGS_MODALITIES } from '../../ViewerLayout/studyParams';
 
 const { sortStudyInstances, formatDate, createStudyBrowserTabs } = utils;
 
@@ -596,8 +597,11 @@ function _mapDataSourceStudies(studies) {
 function _mapDisplaySets(displaySets, displaySetLoadingState, thumbnailImageSrcMap, viewports) {
   const thumbnailDisplaySets = [];
   const thumbnailNoImageDisplaySets = [];
+  // A launch without findings doesn't list the series that would draw them.
+  const hideFindings = areFindingsHidden();
   displaySets
     .filter(ds => !ds.excludeFromThumbnailBrowser)
+    .filter(ds => !(hideFindings && FINDINGS_MODALITIES.includes(ds.Modality)))
     .forEach(ds => {
       const { thumbnailSrc, displaySetInstanceUID } = ds;
       const componentType = _getComponentType(ds);

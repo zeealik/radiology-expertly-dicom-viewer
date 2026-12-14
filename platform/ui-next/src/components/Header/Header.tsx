@@ -27,6 +27,8 @@ interface HeaderProps {
   WhiteLabeling?: {
     createLogoComponentFn?: (React: any, props: any) => ReactNode;
   };
+  /** Leaves the logo and product name out, e.g. for a beta tester's embedded viewer. */
+  hideLogo?: boolean;
   PatientInfo?: ReactNode;
   Secondary?: ReactNode;
 }
@@ -38,6 +40,7 @@ function Header({
   onClickReturnButton,
   isSticky = false,
   WhiteLabeling,
+  hideLogo = false,
   PatientInfo,
   Secondary,
   ...props
@@ -71,20 +74,22 @@ function Header({
                   <Icons.ArrowLeftBold className="h-5 w-5" />
                 </button>
               )}
-              <div className="ml-1 flex h-9 flex-none items-center gap-2 overflow-hidden md:ml-2 [&_svg]:max-w-none [&_svg]:shrink-0">
-                {WhiteLabeling?.createLogoComponentFn?.(React, props) || (
-                  <>
-                    <img
-                      src={`${(window as Window & { PUBLIC_URL?: string }).PUBLIC_URL || '/'}assets/radiology-expertly.svg`}
-                      alt=""
-                      className="h-8 w-8 shrink-0"
-                    />
-                    <span className="text-foreground hidden whitespace-nowrap text-sm font-semibold tracking-[-0.02em] md:inline">
-                      Radiology Expertly DICOM Viewer
-                    </span>
-                  </>
-                )}
-              </div>
+              {!hideLogo && (
+                <div className="ml-1 flex h-9 flex-none items-center gap-2 overflow-hidden md:ml-2 [&_svg]:max-w-none [&_svg]:shrink-0">
+                  {WhiteLabeling?.createLogoComponentFn?.(React, props) || (
+                    <>
+                      <img
+                        src={`${(window as Window & { PUBLIC_URL?: string }).PUBLIC_URL || '/'}assets/radiology-expertly.svg`}
+                        alt=""
+                        className="h-8 w-8 shrink-0"
+                      />
+                      <span className="text-foreground hidden whitespace-nowrap text-sm font-semibold tracking-[-0.02em] md:inline">
+                        Radiology Expertly DICOM Viewer
+                      </span>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           </div>
           <div className="hidden min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden md:flex">

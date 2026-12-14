@@ -36,6 +36,32 @@ export function isReadOnlyViewerAccess(search: string = window.location.search):
   }
 }
 
+function isFlagSet(search: string, name: string): boolean {
+  try {
+    const value = new URLSearchParams(search).get(name);
+    return value === '1' || value === 'true';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * `hideFindings=1`: show the study's images only. Saved findings (SR
+ * measurements, SEG and RTSTRUCT overlays) are neither loaded onto the images
+ * nor listed, so a candidate-style launch can't see the answer drawn on them.
+ */
+export function areFindingsHidden(search: string = window.location.search): boolean {
+  return isFlagSet(search, 'hideFindings');
+}
+
+/** Modalities whose series draw findings over the images rather than being images. */
+export const FINDINGS_MODALITIES = ['SR', 'SEG', 'RTSTRUCT'];
+
+/** `hideLogo=1`: leave the company logo and name out of the header. */
+export function isLogoHidden(search: string = window.location.search): boolean {
+  return isFlagSet(search, 'hideLogo');
+}
+
 export function isEvaluationAdminAccess(search: string = window.location.search): boolean {
   return getDicomAccessMode(search) === 'evaluation-admin';
 }
