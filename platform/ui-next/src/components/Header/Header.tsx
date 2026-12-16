@@ -27,7 +27,7 @@ interface HeaderProps {
   WhiteLabeling?: {
     createLogoComponentFn?: (React: any, props: any) => ReactNode;
   };
-  /** Leaves the logo and product name out, e.g. for a beta tester's embedded viewer. */
+  /** Leaves the logo out, e.g. for a beta tester's embedded viewer. */
   hideLogo?: boolean;
   PatientInfo?: ReactNode;
   Secondary?: ReactNode;
@@ -75,18 +75,13 @@ function Header({
                 </button>
               )}
               {!hideLogo && (
-                <div className="ml-1 flex h-9 flex-none items-center gap-2 overflow-hidden md:ml-2 [&_svg]:max-w-none [&_svg]:shrink-0">
+                <div className="ml-1 flex h-9 flex-none items-center overflow-hidden md:ml-2 [&_svg]:max-w-none [&_svg]:shrink-0">
                   {WhiteLabeling?.createLogoComponentFn?.(React, props) || (
-                    <>
-                      <img
-                        src={`${(window as Window & { PUBLIC_URL?: string }).PUBLIC_URL || '/'}assets/radiology-expertly.svg`}
-                        alt=""
-                        className="h-8 w-8 shrink-0"
-                      />
-                      <span className="text-foreground hidden whitespace-nowrap text-sm font-semibold tracking-[-0.02em] md:inline">
-                        Radiology Expertly DICOM Viewer
-                      </span>
-                    </>
+                    <img
+                      src={`${(window as Window & { PUBLIC_URL?: string }).PUBLIC_URL || '/'}assets/radiology-expertly.svg`}
+                      alt="Radiology Expertly DICOM Viewer"
+                      className="h-8 w-8 shrink-0"
+                    />
                   )}
                 </div>
               )}
