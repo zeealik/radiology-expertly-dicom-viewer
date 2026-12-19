@@ -23,6 +23,7 @@ import {
   isEvaluationResultAccess,
   isReadOnlyViewerAccess,
 } from './studyParams';
+import { useToolbarVisibility } from './useToolbarVisibility';
 import { Onboarding, ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@ohif/ui-next';
 import useResizablePanels from './ResizablePanelsHook';
 
@@ -123,6 +124,7 @@ function ViewerLayout({
   const isReadOnlyViewer = isReadOnlyViewerAccess(location.search);
   const isEvaluationViewer = isEvaluationAdmin || isEvaluationAttempt || isEvaluationResult;
   const shouldEmitEvaluationContext = isEvaluationViewer;
+  const isToolbarVisible = useToolbarVisibility(location.search);
   // Beta question launches show the images alone: no saved findings drawn on them or listed.
   const hideFindings = areFindingsHidden(location.search);
   // Evaluation findings sit below the study browser. An attempt viewer draws its
@@ -879,12 +881,15 @@ function ViewerLayout({
 
   return (
     <div className="bg-background flex h-screen min-h-0 flex-col">
-      <ViewerHeader
-        hotkeysManager={hotkeysManager}
-        extensionManager={extensionManager}
-        servicesManager={servicesManager}
-        appConfig={isStudyFeedback ? { ...appConfig, showStudyList: false } : appConfig}
-      />
+      {/* Hidden, not unmounted: the toolbar keeps its button state. `contents` adds no box. */}
+      <div className={isToolbarVisible ? 'contents' : 'hidden'}>
+        <ViewerHeader
+          hotkeysManager={hotkeysManager}
+          extensionManager={extensionManager}
+          servicesManager={servicesManager}
+          appConfig={isStudyFeedback ? { ...appConfig, showStudyList: false } : appConfig}
+        />
+      </div>
       <div className="bg-background relative flex min-h-0 w-full flex-1 flex-row flex-nowrap items-stretch overflow-hidden">
         <React.Fragment>
           {!isStudyFeedback && showLoadingIndicator && (

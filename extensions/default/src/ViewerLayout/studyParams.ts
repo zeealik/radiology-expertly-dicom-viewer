@@ -62,6 +62,14 @@ export function isLogoHidden(search: string = window.location.search): boolean {
   return isFlagSet(search, 'hideLogo');
 }
 
+/**
+ * `hideTools=1`: start with the toolbar away, giving its height to the images.
+ * The embedding page brings it back by message (see useToolbarVisibility).
+ */
+export function areToolsHidden(search: string = window.location.search): boolean {
+  return isFlagSet(search, 'hideTools');
+}
+
 export function isEvaluationAdminAccess(search: string = window.location.search): boolean {
   return getDicomAccessMode(search) === 'evaluation-admin';
 }

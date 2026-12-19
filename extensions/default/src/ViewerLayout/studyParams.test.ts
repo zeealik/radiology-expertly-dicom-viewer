@@ -1,5 +1,6 @@
 import {
   areFindingsHidden,
+  areToolsHidden,
   isAnnotationTool,
   isEvaluationResultAccess,
   isLogoHidden,
@@ -70,5 +71,14 @@ describe('beta launch flags', () => {
     expect(areFindingsHidden(beta)).toBe(true);
     expect(isLogoHidden(beta)).toBe(true);
     expect(areFindingsHidden(`${plain}&hideFindings=0`)).toBe(false);
+  });
+});
+
+describe('toolbar launch flag', () => {
+  it('starts without the toolbar only when asked', () => {
+    const plain = '?StudyInstanceUIDs=1.2.3&dicomAccess=evaluation-admin&readOnly=1';
+    expect(areToolsHidden(plain)).toBe(false);
+    expect(areToolsHidden(`${plain}&hideTools=1`)).toBe(true);
+    expect(areToolsHidden(`${plain}&hideTools=0`)).toBe(false);
   });
 });
