@@ -138,7 +138,7 @@ function Header({
           </div>
         </div>
         {(children || Secondary) && (
-          <div className="radiology-tool-shelf border-border/70 flex min-h-[46px] items-center justify-center gap-2 overflow-x-auto border-t px-2 md:hidden">
+          <div className="radiology-tool-shelf border-border/70 flex min-h-[46px] items-center justify-start gap-2 overflow-x-auto border-t px-2 md:hidden">
             {Secondary && <div className="flex shrink-0 items-center">{Secondary}</div>}
             <div className="flex min-w-max items-center gap-1 py-1">{children}</div>
           </div>
