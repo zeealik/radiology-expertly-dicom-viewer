@@ -1,5 +1,19 @@
 const DICOM_ACCESS_TOKEN_STORAGE_KEY = 'ohif.dicomAccessToken';
 
+/**
+ * This frame's own token. A review page opens one viewer iframe per study, and
+ * they all share the tab's sessionStorage while each token covers one study
+ * only. Reading storage on a later render would pick up whichever study opened
+ * last, and every request of this one would then be refused.
+ */
+let frameToken: string | null = null;
+
+/** Stored per launch, so a reload finds the token of the studies it shows. */
+function tokenStorageKey(): string {
+  const studies = new URLSearchParams(window.location.search).getAll('StudyInstanceUIDs');
+  return `${DICOM_ACCESS_TOKEN_STORAGE_KEY}:${studies.join(',')}`;
+}
+
 export function setAuthorizationToken(token: string, userAuthenticationService: any): void {
   if (!token) {
     return;
@@ -15,8 +29,11 @@ export function setAuthorizationToken(token: string, userAuthenticationService: 
 }
 
 export function getStoredDicomAccessToken(): string | null {
+  if (frameToken) {
+    return frameToken;
+  }
   try {
-    return window.sessionStorage.getItem(DICOM_ACCESS_TOKEN_STORAGE_KEY);
+    return window.sessionStorage.getItem(tokenStorageKey());
   } catch {
     return null;
   }
@@ -44,8 +61,9 @@ export function updateAuthServiceAndCleanUrl(
     return;
   }
 
+  frameToken = token;
   try {
-    window.sessionStorage.setItem(DICOM_ACCESS_TOKEN_STORAGE_KEY, token);
+    window.sessionStorage.setItem(tokenStorageKey(), token);
   } catch {
     // The in-memory auth service still works when sessionStorage is unavailable.
   }

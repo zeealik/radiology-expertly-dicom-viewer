@@ -17,6 +17,7 @@ import formatTime from './formatTime';
 import formatPN from './formatPN';
 import generateAcceptHeader from './generateAcceptHeader';
 import resolveObjectPath from './resolveObjectPath';
+import { getSeriesName } from './seriesNames';
 import hierarchicalListUtils from './hierarchicalListUtils';
 import progressTrackingUtils from './progressTrackingUtils';
 import isLowPriorityModality from './isLowPriorityModality';
@@ -86,6 +87,7 @@ const utils = {
   sopClassDictionary,
   addAccessors,
   resolveObjectPath,
+  getSeriesName,
   hierarchicalListUtils,
   progressTrackingUtils,
   isLowPriorityModality,
@@ -128,6 +130,7 @@ export {
   isDicomUid,
   isEqualWithin,
   resolveObjectPath,
+  getSeriesName,
   hierarchicalListUtils,
   progressTrackingUtils,
   isLowPriorityModality,

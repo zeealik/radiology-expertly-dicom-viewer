@@ -11,7 +11,7 @@ import { type TabsProps } from '@ohif/core/src/utils/createStudyBrowserTabs';
 import { callInputDialog } from '../../utils/callInputDialog';
 import { areFindingsHidden, FINDINGS_MODALITIES } from '../../ViewerLayout/studyParams';
 
-const { sortStudyInstances, formatDate, createStudyBrowserTabs } = utils;
+const { sortStudyInstances, formatDate, createStudyBrowserTabs, getSeriesName } = utils;
 
 const thumbnailNoImageModalities = ['SR', 'SEG', 'RTSTRUCT', 'RTPLAN', 'RTDOSE', 'DOC', 'PMAP'];
 const nameOverridesStorageKey = 'ohif.studyBrowser.nameOverrides.v1';
@@ -397,7 +397,11 @@ function PanelStudyBrowser({
 
     return {
       ...displaySet,
-      description: hideStudyNames ? '' : nameOverrides.series[seriesKey] || displaySet.description,
+      // The author's names are meant for whoever this launch is for; the DICOM
+      // descriptions and names typed in this browser stay hidden.
+      description: hideStudyNames
+        ? getSeriesName(seriesKey)
+        : nameOverrides.series[seriesKey] || getSeriesName(seriesKey) || displaySet.description,
     };
   });
   const tabs = createStudyBrowserTabs(

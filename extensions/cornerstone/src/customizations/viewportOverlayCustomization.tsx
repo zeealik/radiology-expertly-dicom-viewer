@@ -1,3 +1,5 @@
+import { utils } from '@ohif/core';
+
 const shouldHideStudyNames = () => {
   if (typeof window === 'undefined') {
     return false;
@@ -11,6 +13,10 @@ const shouldHideStudyNames = () => {
     )
   );
 };
+
+const seriesLabel = referenceInstance =>
+  utils.getSeriesName(referenceInstance?.SeriesInstanceUID) ||
+  (shouldHideStudyNames() ? '' : referenceInstance?.SeriesDescription);
 
 export default {
   'viewportOverlay.topLeft': [
@@ -28,10 +34,8 @@ export default {
       inheritsFrom: 'ohif.overlayItem',
       label: '',
       title: 'Series description',
-      condition: ({ referenceInstance }) => {
-        return !shouldHideStudyNames() && referenceInstance?.SeriesDescription;
-      },
-      contentF: ({ referenceInstance }) => referenceInstance.SeriesDescription,
+      condition: ({ referenceInstance }) => seriesLabel(referenceInstance),
+      contentF: ({ referenceInstance }) => seriesLabel(referenceInstance),
     },
   ],
   'viewportOverlay.topRight': [],

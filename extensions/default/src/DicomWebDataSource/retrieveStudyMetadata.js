@@ -27,10 +27,6 @@ export function retrieveStudyMetadata(
   sortFunction,
   dicomWebConfig = {}
 ) {
-  // @TODO: Whenever a study metadata request has failed, its related promise will be rejected once and for all
-  // and further requests for that metadata will always fail. On failure, we probably need to remove the
-  // corresponding promise from the "StudyMetaDataPromises" map...
-
   if (!dicomWebClient) {
     throw new Error(`${moduleName}: Required 'dicomWebClient' parameter not provided.`);
   }
@@ -74,6 +70,12 @@ export function retrieveStudyMetadata(
 
   // Store the promise in cache
   StudyMetaDataPromises.set(promiseId, promise);
+  // A failure must not be served again: the next request starts over.
+  promise.catch(() => {
+    if (StudyMetaDataPromises.get(promiseId) === promise) {
+      StudyMetaDataPromises.delete(promiseId);
+    }
+  });
 
   return promise;
 }

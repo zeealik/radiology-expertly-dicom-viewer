@@ -9,6 +9,9 @@ module.exports = {
   modulePathIgnorePatterns: ['<rootDir>/addOns/', '<rootDir>/platform/app/dist/'],
   testMatch: [
     '<rootDir>/platform/app/src/serviceWorker/*.test.js',
+    '<rootDir>/platform/app/src/routes/Mode/updateAuthServiceAndCleanUrl.test.js',
+    '<rootDir>/platform/core/src/utils/seriesNames.test.js',
+    '<rootDir>/extensions/default/src/DicomWebDataSource/wado/metadataRetry.test.js',
     '<rootDir>/extensions/cornerstone/src/utils/imageLoadRetry.test.js',
     '<rootDir>/extensions/cornerstone/src/utils/imageRequestTimeout.test.js',
     '<rootDir>/extensions/cornerstone/src/Viewport/Overlays/ViewportImageSliceLoadingIndicator.test.tsx',

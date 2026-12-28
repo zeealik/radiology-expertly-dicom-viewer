@@ -1,6 +1,7 @@
 import dcmjs from 'dcmjs';
 import { sortStudySeries } from '@ohif/core/src/utils/sortStudy';
 import RetrieveMetadataLoader from './retrieveMetadataLoader';
+import { withMetadataRetry } from './metadataRetry';
 
 // Series Date, Series Time, Series Description and Series Number to be included
 // in the series metadata query result
@@ -72,10 +73,12 @@ function makeSeriesAsyncLoader(client, studyInstanceUID, seriesInstanceUIDList) 
       const promise = new DeferredPromise();
       promise.setMetadata(metadata);
       promise.setProcessFunction(() => {
-        return client.retrieveSeriesMetadata({
-          studyInstanceUID,
-          seriesInstanceUID,
-        });
+        return withMetadataRetry(() =>
+          client.retrieveSeriesMetadata({
+            studyInstanceUID,
+            seriesInstanceUID,
+          })
+        );
       });
       return promise;
     },
@@ -108,10 +111,10 @@ export default class RetrieveMetadataLoaderAsync extends RetrieveMetadataLoader 
 
     if (seriesInstanceUID) {
       options.queryParams.SeriesInstanceUID = seriesInstanceUID;
-      preLoaders.push(client.searchForSeries.bind(client, options));
+      preLoaders.push(() => withMetadataRetry(() => client.searchForSeries(options)));
     }
     // Fallback preloader
-    preLoaders.push(client.searchForSeries.bind(client, options));
+    preLoaders.push(() => withMetadataRetry(() => client.searchForSeries(options)));
 
     yield* preLoaders;
   }
